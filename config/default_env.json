@@ -1,0 +1,48 @@
+{
+  "assets": [
+    {
+      "id": "web_server",
+      "name": "Web Server",
+      "tech": "Apache 2.4.49",
+      "open_ports": [80, 443],
+      "criticality": 8,
+      "connected_to": ["db_server", "app_server"]
+    },
+    {
+      "id": "db_server",
+      "name": "Database Server",
+      "tech": "MySQL 5.7",
+      "open_ports": [3306],
+      "criticality": 10,
+      "connected_to": ["web_server"]
+    },
+    {
+      "id": "app_server",
+      "name": "Application Server",
+      "tech": "Node.js 14",
+      "open_ports": [3000, 8080],
+      "criticality": 7,
+      "connected_to": ["web_server", "db_server"]
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2021-41773",
+      "component": "web_server",
+      "severity": 9.8,
+      "type": "Path Traversal"
+    },
+    {
+      "cve": "CVE-2021-44228",
+      "component": "app_server",
+      "severity": 10.0,
+      "type": "Remote Code Execution"
+    },
+    {
+      "cve": "CVE-2019-19781",
+      "component": "db_server",
+      "severity": 9.3,
+      "type": "Authentication Bypass"
+    }
+  ]
+}

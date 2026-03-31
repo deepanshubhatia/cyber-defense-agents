@@ -1,0 +1,123 @@
+{
+  "attack_patterns": {
+    "db_server:CVE-2019-19781": {
+      "pattern_id": "db_server:CVE-2019-19781",
+      "attack_chain": [
+        "CVE-2019-19781"
+      ],
+      "target_types": [
+        "db_server"
+      ],
+      "success_rate": 0.012676985508574278,
+      "detection_rate": 1.0,
+      "first_seen": "2026-03-31T12:25:37.427472",
+      "last_seen": "2026-03-31T12:39:17.446995",
+      "frequency": 254
+    },
+    "web_server:CVE-2021-41773": {
+      "pattern_id": "web_server:CVE-2021-41773",
+      "attack_chain": [
+        "CVE-2021-41773"
+      ],
+      "target_types": [
+        "web_server"
+      ],
+      "success_rate": 0.0,
+      "detection_rate": 1.0,
+      "first_seen": "2026-03-31T12:25:37.427996",
+      "last_seen": "2026-03-31T12:26:28.427615",
+      "frequency": 6
+    }
+  },
+  "defense_patterns": {
+    "Suspicious Activity:app_server": {
+      "defense_id": "Suspicious Activity:app_server",
+      "defense_type": "Suspicious Activity",
+      "target_types": [
+        "app_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:25:37.427478",
+      "last_used": "2026-03-31T12:39:15.196352",
+      "use_count": 2
+    },
+    "Correlated Confirmed Compromise:web_server": {
+      "defense_id": "Correlated Confirmed Compromise:web_server",
+      "defense_type": "Correlated Confirmed Compromise",
+      "target_types": [
+        "web_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:25:37.427753",
+      "last_used": "2026-03-31T12:26:28.427469",
+      "use_count": 6
+    },
+    "Confirmed Compromise:db_server": {
+      "defense_id": "Confirmed Compromise:db_server",
+      "defense_type": "Confirmed Compromise",
+      "target_types": [
+        "db_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:25:37.428000",
+      "last_used": "2026-03-31T12:39:17.445266",
+      "use_count": 21
+    },
+    "Correlated Suspicious Activity:web_server": {
+      "defense_id": "Correlated Suspicious Activity:web_server",
+      "defense_type": "Correlated Suspicious Activity",
+      "target_types": [
+        "web_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:25:37.428230",
+      "last_used": "2026-03-31T12:39:17.444226",
+      "use_count": 120
+    },
+    "Correlated Suspicious Activity:app_server": {
+      "defense_id": "Correlated Suspicious Activity:app_server",
+      "defense_type": "Correlated Suspicious Activity",
+      "target_types": [
+        "app_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:25:37.432826",
+      "last_used": "2026-03-31T12:39:17.446001",
+      "use_count": 76
+    },
+    "Confirmed Compromise:web_server": {
+      "defense_id": "Confirmed Compromise:web_server",
+      "defense_type": "Confirmed Compromise",
+      "target_types": [
+        "web_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:39:15.184844",
+      "last_used": "2026-03-31T12:39:17.445457",
+      "use_count": 3
+    },
+    "Correlated Suspicious Activity:db_server": {
+      "defense_id": "Correlated Suspicious Activity:db_server",
+      "defense_type": "Correlated Suspicious Activity",
+      "target_types": [
+        "db_server"
+      ],
+      "effectiveness": 1.0,
+      "first_used": "2026-03-31T12:39:15.185043",
+      "last_used": "2026-03-31T12:39:17.446998",
+      "use_count": 32
+    }
+  },
+  "agent_performance": {
+    "red_team": {
+      "total_attacks": 260,
+      "successful_attacks": 21,
+      "avg_impact": 0.40384615384615385
+    },
+    "blue_team": {
+      "total_defenses": 260,
+      "successful_defenses": 260,
+      "avg_response_time": 1.0
+    }
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "simulation_summary": {
+    "total_iterations": 20,
+    "final_status": "Terminated",
+    "compromised_assets": 2,
+    "patched_vulnerabilities": 0,
+    "total_assets": 3,
+    "total_vulnerabilities": 3
+  },
+  "metrics": {
+    "attack_metrics": {
+      "total_attacks": 20,
+      "successful_attacks": 1,
+      "success_rate": "5.0%",
+      "average_impact": "0.25"
+    },
+    "defense_metrics": {
+      "total_defenses": 20,
+      "successful_defenses": 20,
+      "success_rate": "100.0%",
+      "average_response_time": "10.5 iterations"
+    },
+    "detection_metrics": {
+      "true_positives": 1,
+      "false_positives": 19,
+      "precision": "5.0%",
+      "recall": "50.0%",
+      "f1_score": "0.09"
+    },
+    "system_metrics": {
+      "total_iterations": 20,
+      "final_risk_score": "86.7/100",
+      "compromised_assets": 2,
+      "patched_vulnerabilities": 0
+    }
+  },
+  "red_team_performance": {
+    "total_attacks": 140,
+    "successful_attacks": 11,
+    "avg_impact": 0.39285714285714285,
+    "success_rate": 0.07857142857142857
+  },
+  "blue_team_performance": {
+    "total_defenses": 140,
+    "successful_defenses": 140,
+    "avg_response_time": 1.0,
+    "success_rate": 1.0
+  },
+  "final_state": {
+    "assets": {
+      "web_server": {
+        "status": "offline",
+        "criticality": 8
+      },
+      "db_server": {
+        "status": "offline",
+        "criticality": 10
+      },
+      "app_server": {
+        "status": "secure",
+        "criticality": 7
+      }
+    },
+    "compromised": [
+      "db_server",
+      "web_server"
+    ],
+    "vulnerabilities": [
+      {
+        "cve": "CVE-2021-41773",
+        "patched": false,
+        "severity": 9.8
+      },
+      {
+        "cve": "CVE-2021-44228",
+        "patched": false,
+        "severity": 10.0
+      },
+      {
+        "cve": "CVE-2019-19781",
+        "patched": false,
+        "severity": 9.3
+      }
+    ]
+  },
+  "winner": "Blue Team (advantage)",
+  "outcome": "Incomplete compromise/defense"
+}

@@ -1,0 +1,90 @@
+{
+  "assets": [
+    {
+      "id": "frontend",
+      "name": "Frontend Server",
+      "tech": "Nginx 1.18",
+      "open_ports": [80, 443],
+      "criticality": 6,
+      "connected_to": ["api_gateway"]
+    },
+    {
+      "id": "api_gateway",
+      "name": "API Gateway",
+      "tech": "Kong 2.5",
+      "open_ports": [8000, 8443],
+      "criticality": 8,
+      "connected_to": ["frontend", "user_service", "payment_service"]
+    },
+    {
+      "id": "user_service",
+      "name": "User Service",
+      "tech": "Spring Boot 2.5",
+      "open_ports": [8080],
+      "criticality": 7,
+      "connected_to": ["api_gateway", "user_db"]
+    },
+    {
+      "id": "payment_service",
+      "name": "Payment Service",
+      "tech": "Node.js 16",
+      "open_ports": [8081],
+      "criticality": 10,
+      "connected_to": ["api_gateway", "payment_db"]
+    },
+    {
+      "id": "user_db",
+      "name": "User Database",
+      "tech": "PostgreSQL 13",
+      "open_ports": [5432],
+      "criticality": 9,
+      "connected_to": ["user_service"]
+    },
+    {
+      "id": "payment_db",
+      "name": "Payment Database",
+      "tech": "PostgreSQL 13",
+      "open_ports": [5432],
+      "criticality": 10,
+      "connected_to": ["payment_service"]
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2021-23017",
+      "component": "frontend",
+      "severity": 9.4,
+      "type": "Buffer Overflow"
+    },
+    {
+      "cve": "CVE-2021-44228",
+      "component": "user_service",
+      "severity": 10.0,
+      "type": "Remote Code Execution"
+    },
+    {
+      "cve": "CVE-2021-3449",
+      "component": "api_gateway",
+      "severity": 7.5,
+      "type": "Denial of Service"
+    },
+    {
+      "cve": "CVE-2019-19794",
+      "component": "payment_service",
+      "severity": 8.8,
+      "type": "SQL Injection"
+    },
+    {
+      "cve": "CVE-2019-10127",
+      "component": "user_db",
+      "severity": 7.0,
+      "type": "Privilege Escalation"
+    },
+    {
+      "cve": "CVE-2020-8169",
+      "component": "payment_db",
+      "severity": 8.1,
+      "type": "Information Disclosure"
+    }
+  ]
+}
