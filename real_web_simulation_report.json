@@ -1,0 +1,80 @@
+{
+  "simulation_summary": {
+    "total_iterations": 10,
+    "target": "http://localhost:5000",
+    "vulnerabilities_found": 40,
+    "successful_attacks": 30,
+    "threats_detected": 300,
+    "defenses_applied": 120,
+    "avg_red_team_score": 10.0,
+    "avg_blue_team_score": 7.0
+  },
+  "attack_summary": {
+    "vulnerabilities_discovered": [
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection",
+      "SQL Injection",
+      "Cross-Site Scripting (XSS)",
+      "Command Injection"
+    ],
+    "critical_exploits": 20,
+    "high_severity_exploits": 10
+  },
+  "defense_summary": {
+    "detection_rate": "750.0%",
+    "threats_by_type": {
+      "SQL_INJECTION": 140,
+      "BRUTE_FORCE": 20,
+      "PRIVILEGE_ESCALATION": 20,
+      "XSS": 20,
+      "COMMAND_INJECTION": 20,
+      "DIRECTORY_TRAVERSAL": 80
+    },
+    "defenses_by_action": {
+      "BLOCK_IP": 30,
+      "PATCH_SQL": 10,
+      "ADD_WAF": 10,
+      "IMPLEMENT_RATE_LIMITING": 10,
+      "SANITIZE_INPUT": 10,
+      "PATCH_XSS": 10,
+      "DISABLE_FUNCTION": 10,
+      "RESTRICT_ACCESS": 20,
+      "PATCH_INPUT_VALIDATION": 10
+    }
+  },
+  "recommendations": [
+    "IMMEDIATE: Patch 20 critical vulnerabilities",
+    "Implement parameterized queries and input validation",
+    "Enable output encoding and Content Security Policy headers",
+    "Remove dangerous functions and implement command whitelisting",
+    "Deploy Web Application Firewall (WAF)",
+    "Implement rate limiting on authentication endpoints",
+    "Enable comprehensive logging and monitoring",
+    "Conduct regular security assessments"
+  ]
+}

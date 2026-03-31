@@ -1,0 +1,5 @@
+Remaining Prompts:
+Can we make the website we created for demonstrating the red team and blue team attacks and defenses more interactive? For example, we could include a console output example that shows the attacks performed by the red team and the defenses implemented by the blue team. This would allow users to see the real-time impact of the attacks and how the blue team responds to mitigate them. Additionally, we could provide a final analysis section on the web page that summarizes the effectiveness of the defenses and any lessons learned from the simulated attack scenario.Also, make the UI a bit more engaging with animations and interactive elements to keep users interested and informed throughout the demonstration.
+
+
+Can we showcase the Console Output Example on an actual UI. What attacks were done by red tea,and what was protected using the blue team and the final analysis on a web page?

@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Defense Arena - Live Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(233, 69, 96, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(0, 136, 255, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+            animation: bgPulse 10s ease-in-out infinite;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 20px 40px;
+            border-bottom: 3px solid #e94560;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: headerShine 3s ease-in-out infinite;
+        }
+
+        @keyframes headerShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .header h1 {
+            font-size: 2em;
+            background: linear-gradient(45deg, #e94560, #ff6b6b, #0088ff, #00ff88);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .status-indicator:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: pulse 2s infinite;
+            box-shadow: 0 0 10px #00ff88;
+        }
+
+        .status-dot.red {
+            background: #e94560;
+            box-shadow: 0 0 10px #e94560;
+        }
+
+        .status-dot.blue {
+            background: #0088ff;
+            box-shadow: 0 0 10px #0088ff;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: linear-gradient(145deg, #1a1a2e 0%, #0f0f1e 100%);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+            border-color: rgba(255,255,255,0.2);
+        }
+
+        .panel.active {
+            border-color: #00ff88;
+            box-shadow: 0 0 30px rgba(0,255,136,0.3);
+        }
+
+        .panel-header {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: translateX(-100%);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            50% { transform: translateX(100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .panel-header.red {
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.2) 0%, rgba(233, 69, 96, 0.05) 100%);
+            border-bottom-color: #e94560;
+        }
+
+        .panel-header.blue {
+            background: linear-gradient(135deg, rgba(0, 136, 255, 0.2) 0%, rgba(0, 136, 255, 0.05) 100%);
+            border-bottom-color: #0088ff;
+        }
+
+        .panel-header.judge {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.2) 0%, rgba(255, 193, 7, 0.05) 100%);
+            border-bottom-color: #ffc107;
+        }
+
+        .panel-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            animation: iconFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        .panel-header.red .panel-icon {
+            background: #e94560;
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .panel-header.blue .panel-icon {
+            background: #0088ff;
+            box-shadow: 0 0 20px rgba(0, 136, 255, 0.5);
+        }
+
+        .panel-header.judge .panel-icon {
+            background: #ffc107;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 193, 7, 0.5);
+        }
+
+        .panel-title {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .panel-header.red .panel-title {
+            color: #e94560;
+        }
+
+        .panel-header.blue .panel-title {
+            color: #0088ff;
+        }
+
+        .panel-header.judge .panel-title {
+            color: #ffc107;
+        }
+
+        .panel-content {
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .log-entry {
+            background: rgba(255,255,255,0.03);
+            border-left: 3px solid;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+            animation: slideIn 0.3s ease-out;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .log-entry:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateX(5px);
+        }
+
+        .log-entry.active {
+            background: rgba(255,255,255,0.15);
+            transform: scale(1.02);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .log-entry.success {
+            border-left-color: #00ff88;
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .log-entry.warning {
+            border-left-color: #ffc107;
+            background: rgba(255, 193, 7, 0.05);
+        }
+
+        .log-entry.critical {
+            border-left-color: #e94560;
+            background: rgba(233, 69, 96, 0.05);
+            animation: criticalPulse 2s infinite;
+        }
+
+        @keyframes criticalPulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(233, 69, 96, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(233, 69, 96, 0.6); }
+        }
+
+        .log-entry.info {
+            border-left-color: #0088ff;
+            background: rgba(0, 136, 255, 0.05);
+        }
+
+        .log-timestamp {
+            font-size: 0.75em;
+            color: #888;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .log-timestamp::before {
+            content: '⏱';
+        }
+
+        .log-message {
+            font-size: 0.95em;
+            line-height: 1.4;
+        }
+
+        .log-details {
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #aaa;
+            border-left: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .vulnerability-card {
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid #e94560;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            animation: slideInUp 0.4s ease-out;
+            transition: all 0.3s ease;
+        }
+
+        .vulnerability-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .vulnerability-card.safe {
+            background: rgba(0, 255, 136, 0.1);
+            border-color: #00ff88;
+        }
+
+        .vulnerability-card.safe:hover {
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .vuln-title {
+            font-weight: bold;
+            color: #e94560;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .vulnerability-card.safe .vuln-title {
+            color: #00ff88;
+        }
+
+        .vuln-location {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .vuln-payload {
+            background: rgba(0,0,0,0.5);
+            padding: 8px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.85em;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+            border-left: 3px solid #e94560;
+            overflow-x: auto;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+            text-transform: uppercase;
+            animation: badgePulse 2s infinite;
+        }
+
+        @keyframes badgePulse {
+            0%, 100% { box-shadow: 0 0 5px currentColor; }
+            50% { box-shadow: 0 0 15px currentColor; }
+        }
+
+        .severity-critical {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .severity-high {
+            background: #ff6b6b;
+            color: #fff;
+        }
+
+        .severity-medium {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .severity-low {
+            background: #00ff88;
+            color: #000;
+        }
+
+        .defense-card {
+            background: rgba(0, 136, 255, 0.1);
+            border: 1px solid #0088ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            animation: slideInUp 0.4s ease-out;
+            transition: all 0.3s ease;
+        }
+
+        .defense-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 136, 255, 0.3);
+        }
+
+        .defense-title {
+            font-weight: bold;
+            color: #0088ff;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .defense-target {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: bold;
+        }
+
+        .priority-critical {
+            background: #e94560;
+            color: #fff;
+        }
+
+        .priority-high {
+            background: #ff6b6b;
+            color: #fff;
+        }
+
+        .score-display {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .score-box {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .score-box:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.1);
+        }
+
+        .score-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #e94560, #ff6b6b, #ffc107, #00ff88, #0088ff);
+            background-size: 400% 100%;
+            animation: scoreLine 3s linear infinite;
+        }
+
+        @keyframes scoreLine {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 400% 50%; }
+        }
+
+        .score-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .score-value.red {
+            color: #e94560;
+            text-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .score-value.blue {
+            color: #0088ff;
+            text-shadow: 0 0 20px rgba(0, 136, 255, 0.5);
+        }
+
+        .score-label {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .metric-item {
+            background: rgba(255,255,255,0.03);
+            padding: 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .metric-item:hover {
+            background: rgba(255,255,255,0.08);
+            transform: scale(1.05);
+        }
+
+        .metric-label {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .controls {
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.5s ease;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: #fff;
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(255,255,255,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            margin: 20px 0;
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b, #ffc107, #00ff88, #0088ff);
+            background-size: 400% 100%;
+            transition: width 0.5s ease;
+            animation: progressGradient 2s linear infinite;
+            box-shadow: 0 0 10px rgba(0,255,136,0.5);
+        }
+
+        @keyframes progressGradient {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 400% 50%; }
+        }
+
+        .iteration-counter {
+            text-align: center;
+            font-size: 1.2em;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .iteration-counter span {
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .recommendation-item {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 3px solid #ffc107;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9em;
+            animation: slideIn 0.5s ease-out;
+            transition: all 0.3s ease;
+        }
+
+        .recommendation-item:hover {
+            background: rgba(255, 193, 7, 0.2);
+            transform: translateX(5px);
+        }
+
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            padding: 20px;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.08);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, #e94560, #0088ff);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover::after {
+            transform: scaleX(1);
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover .stat-value {
+            transform: scale(1.1);
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #e94560, #0088ff);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #ff6b6b, #00a8ff);
+        }
+
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .connection-status:hover {
+            background: rgba(0,0,0,0.9);
+            transform: translateY(-3px);
+        }
+
+        .connection-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        .connection-dot.disconnected {
+            background: #e94560;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Console Output Section */
+        .console-section {
+            grid-column: 1 / -1;
+            background: linear-gradient(145deg, #0a0a0a 0%, #1a1a2e 100%);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            margin-top: 20px;
+        }
+
+        .console-header {
+            background: linear-gradient(135deg, rgba(0,0,0,0.8) 0%, rgba(26,26,46,0.8) 100%);
+            padding: 15px 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .console-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #00ff88;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .console-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .console-btn {
+            padding: 5px 15px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+        }
+
+        .console-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .console-btn.active {
+            background: #0088ff;
+            border-color: #0088ff;
+        }
+
+        .console-content {
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            background: #000;
+        }
+
+        .console-line {
+            padding: 5px 0;
+            border-left: 2px solid transparent;
+            padding-left: 10px;
+            margin-bottom: 3px;
+            animation: consoleType 0.1s ease-out;
+        }
+
+        @keyframes consoleType {
+            from { 
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .console-line.red-team {
+            border-left-color: #e94560;
+            color: #ff6b6b;
+        }
+
+        .console-line.blue-team {
+            border-left-color: #0088ff;
+            color: #66b3ff;
+        }
+
+        .console-line.judge {
+            border-left-color: #ffc107;
+            color: #ffd54f;
+        }
+
+        .console-line.system {
+            border-left-color: #00ff88;
+            color: #88ffaa;
+        }
+
+        .console-line.timestamp {
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .console-line.command {
+            background: rgba(255,255,255,0.05);
+            border-radius: 3px;
+            padding: 8px 10px;
+        }
+
+        .console-line.success {
+            color: #00ff88;
+        }
+
+        .console-line.error {
+            color: #e94560;
+        }
+
+        .console-line.warning {
+            color: #ffc107;
+        }
+
+        /* Analysis Section */
+        .analysis-section {
+            grid-column: 1 / -1;
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            margin-top: 20px;
+            display: none;
+        }
+
+        .analysis-section.visible {
+            display: block;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .analysis-header {
+            background: linear-gradient(135deg, rgba(255,193,7,0.2) 0%, rgba(255,193,7,0.05) 100%);
+            padding: 20px;
+            border-bottom: 2px solid #ffc107;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .analysis-header h2 {
+            color: #ffc107;
+            font-size: 1.5em;
+        }
+
+        .analysis-content {
+            padding: 30px;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .analysis-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 3px solid;
+            transition: all 0.3s ease;
+        }
+
+        .analysis-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.08);
+        }
+
+        .analysis-card.red {
+            border-left-color: #e94560;
+        }
+
+        .analysis-card.blue {
+            border-left-color: #0088ff;
+        }
+
+        .analysis-card.judge {
+            border-left-color: #ffc107;
+        }
+
+        .analysis-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .analysis-card.red h3 { color: #e94560; }
+        .analysis-card.blue h3 { color: #0088ff; }
+        .analysis-card.judge h3 { color: #ffc107; }
+
+        .effectiveness-bar {
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+            position: relative;
+        }
+
+        .effectiveness-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease-out;
+            position: relative;
+        }
+
+        .effectiveness-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .effectiveness-fill.red {
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+        }
+
+        .effectiveness-fill.blue {
+            background: linear-gradient(90deg, #0088ff, #00a8ff);
+        }
+
+        .effectiveness-fill.judge {
+            background: linear-gradient(90deg, #ffc107, #ffd54f);
+        }
+
+        .effectiveness-value {
+            text-align: right;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .lessons-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .lessons-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .lessons-list li:last-child {
+            border-bottom: none;
+        }
+
+        .lessons-list li::before {
+            content: '💡';
+            flex-shrink: 0;
+        }
+
+        /* Interactive Elements */
+        .interactive-tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .interactive-tooltip .tooltip-text {
+            visibility: hidden;
+            background: rgba(0,0,0,0.9);
+            color: #fff;
+            text-align: center;
+            padding: 8px 12px;
+            border-radius: 6px;
+            position: absolute;
+            z-index: 1000;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85em;
+            white-space: nowrap;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .interactive-tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Attack/Defense Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(180deg, #e94560, #0088ff);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 20px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid;
+            background: #1a1a2e;
+        }
+
+        .timeline-item.attack::before {
+            border-color: #e94560;
+            background: #e94560;
+            box-shadow: 0 0 10px #e94560;
+        }
+
+        .timeline-item.defense::before {
+            border-color: #0088ff;
+            background: #0088ff;
+            box-shadow: 0 0 10px #0088ff;
+        }
+
+        .timeline-time {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .timeline-content {
+            font-size: 0.95em;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-overview {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .stats-overview {
+                grid-template-columns: 1fr;
+            }
+            
+            .score-display {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Pulse animation for active elements */
+        .active-pulse {
+            animation: activePulse 2s ease-in-out infinite;
+        }
+
+        @keyframes activePulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(0,255,136,0.5); }
+            50% { box-shadow: 0 0 20px rgba(0,255,136,0.8); }
+        }
+
+        /* Glow effects */
+        .glow-red {
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 20px rgba(0, 136, 255, 0.5);
+        }
+
+        .glow-gold {
+            box-shadow: 0 0 20px rgba(255, 193, 7, 0.5);
+        }
+
+        /* Typing animation for console */
+        .typing-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 16px;
+            background: #00ff88;
+            animation: blink 1s infinite;
+            margin-left: 5px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔒 Cyber Defense Arena - Live Dashboard</h1>
+        <div class="status-bar">
+            <div class="status-indicator interactive-tooltip">
+                <div class="status-dot" id="status-dot"></div>
+                <span id="status-text">Live</span>
+                <span class="tooltip-text">Connection Status</span>
+            </div>
+            <div class="status-indicator interactive-tooltip">
+                <span>Target: <strong>localhost:5000</strong></span>
+                <span class="tooltip-text">Target Application</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-overview">
+        <div class="stat-card interactive-tooltip">
+            <div class="stat-value" id="total-vulns"><span class="stat-number">0</span></div>
+            <div class="stat-label">Vulnerabilities Found</div>
+            <span class="tooltip-text">Total vulnerabilities discovered by Red Team</span>
+        </div>
+        <div class="stat-card interactive-tooltip">
+            <div class="stat-value" id="total-attacks"><span class="stat-number">0</span></div>
+            <div class="stat-label">Attacks Executed</div>
+            <span class="tooltip-text">Number of attack attempts</span>
+        </div>
+        <div class="stat-card interactive-tooltip">
+            <div class="stat-value" id="total-defenses"><span class="stat-number">0</span></div>
+            <div class="stat-label">Defenses Applied</div>
+            <span class="tooltip-text">Defense actions implemented by Blue Team</span>
+        </div>
+        <div class="stat-card interactive-tooltip">
+            <div class="stat-value" id="detection-rate"><span class="stat-number">0</span><span class="stat-suffix">%</span></div>
+            <div class="stat-label">Detection Rate</div>
+            <span class="tooltip-text">Percentage of attacks detected</span>
+        </div>
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress-bar" style="width: 0%"></div>
+    </div>
+    <div class="iteration-counter">
+        Iteration <span id="current-iteration">0</span> / <span id="max-iterations">10</span>
+    </div>
+
+    <div class="main-container">
+        <!-- Red Team Panel -->
+        <div class="panel interactive-tooltip" id="red-panel">
+            <div class="panel-header red">
+                <div class="panel-icon">🔴</div>
+                <div class="panel-title">Red Team - Attacks</div>
+            </div>
+            <div class="panel-content" id="red-team-content">
+                <div style="text-align: center; color: #888; padding: 40px 0;">
+                    <p>🎯 Waiting to start simulation...</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Red Team will test for SQL Injection, XSS, Command Injection, and Directory Traversal</p>
+                </div>
+            </div>
+            <span class="tooltip-text">Red Team Attack Panel</span>
+        </div>
+
+        <!-- Blue Team Panel -->
+        <div class="panel interactive-tooltip" id="blue-panel">
+            <div class="panel-header blue">
+                <div class="panel-icon">🔵</div>
+                <div class="panel-title">Blue Team - Defenses</div>
+            </div>
+            <div class="panel-content" id="blue-team-content">
+                <div style="text-align: center; color: #888; padding: 40px 0;">
+                    <p>🛡️ Monitoring ready...</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Blue Team will analyze logs and generate defense plans</p>
+                </div>
+            </div>
+            <span class="tooltip-text">Blue Team Defense Panel</span>
+        </div>
+
+        <!-- Judge Panel -->
+        <div class="panel interactive-tooltip" id="judge-panel">
+            <div class="panel-header judge">
+                <div class="panel-icon">⚖️</div>
+                <div class="panel-title">Judge - Analysis</div>
+            </div>
+            <div class="panel-content" id="judge-content">
+                <div class="score-display">
+                    <div class="score-box">
+                        <div class="score-value red" id="red-score">0</div>
+                        <div class="score-label">Red Team Score</div>
+                    </div>
+                    <div class="score-box">
+                        <div class="score-value blue" id="blue-score">0</div>
+                        <div class="score-label">Blue Team Score</div>
+                    </div>
+                </div>
+                <div class="metric-grid">
+                    <div class="metric-item">
+                        <div class="metric-label">Detection Rate</div>
+                        <div class="metric-value" id="judge-detection">0%</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Residual Risk</div>
+                        <div class="metric-value" id="judge-risk">Low</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Critical Exploits</div>
+                        <div class="metric-value" id="judge-critical">0</div>
+                    </div>
+                    <div class="metric-item">
+                        <div class="metric-label">Defenses Applied</div>
+                        <div class="metric-value" id="judge-defenses">0</div>
+                    </div>
+                </div>
+                <div id="recommendations" style="margin-top: 20px;">
+                    <h3 style="color: #ffc107; margin-bottom: 10px;">📋 Recommendations</h3>
+                    <p style="color: #888; font-size: 0.9em;">Recommendations will appear after simulation completes</p>
+                </div>
+            </div>
+            <span class="tooltip-text">Judge Evaluation Panel</span>
+        </div>
+
+        <!-- Console Output Section -->
+        <div class="console-section">
+            <div class="console-header">
+                <div class="console-title">
+                    🖥️ Live Console Output
+                </div>
+                <div class="console-controls">
+                    <button class="console-btn active" onclick="filterConsole('all')">All</button>
+                    <button class="console-btn" onclick="filterConsole('red')">Red Team</button>
+                    <button class="console-btn" onclick="filterConsole('blue')">Blue Team</button>
+                    <button class="console-btn" onclick="clearConsole()">Clear</button>
+                    <button class="console-btn" onclick="toggleAutoScroll()">Auto-Scroll</button>
+                </div>
+            </div>
+            <div class="console-content" id="console-output">
+                <div class="console-line system">
+                    <span class="timestamp">[SYSTEM]</span> Console ready. Start the simulation to see live attack/defense logs...
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Section -->
+        <div class="analysis-section" id="analysis-section">
+            <div class="analysis-header">
+                <span style="font-size: 2em;">📊</span>
+                <h2>Final Analysis & Lessons Learned</h2>
+            </div>
+            <div class="analysis-content">
+                <div class="analysis-grid">
+                    <!-- Red Team Analysis -->
+                    <div class="analysis-card red">
+                        <h3>🔴 Red Team Effectiveness</h3>
+                        <div class="effectiveness-bar">
+                            <div class="effectiveness-fill red" id="red-effectiveness" style="width: 0%"></div>
+                        </div>
+                        <div class="effectiveness-value" id="red-effectiveness-value">0%</div>
+                        <p style="margin-top: 15px; color: #888; font-size: 0.9em;">
+                            Success rate of attack vectors employed
+                        </p>
+                        <div style="margin-top: 15px;">
+                            <strong>Key Findings:</strong>
+                            <ul id="red-findings" style="margin-top: 10px; padding-left: 20px; color: #ccc;">
+                                <li>Analysis pending...</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Blue Team Analysis -->
+                    <div class="analysis-card blue">
+                        <h3>🔵 Blue Team Effectiveness</h3>
+                        <div class="effectiveness-bar">
+                            <div class="effectiveness-fill blue" id="blue-effectiveness" style="width: 0%"></div>
+                        </div>
+                        <div class="effectiveness-value" id="blue-effectiveness-value">0%</div>
+                        <p style="margin-top: 15px; color: #888; font-size: 0.9em;">
+                            Detection and mitigation success rate
+                        </p>
+                        <div style="margin-top: 15px;">
+                            <strong>Defense Highlights:</strong>
+                            <ul id="blue-highlights" style="margin-top: 10px; padding-left: 20px; color: #ccc;">
+                                <li>Analysis pending...</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Judge Analysis -->
+                    <div class="analysis-card judge">
+                        <h3>⚖️ Overall Assessment</h3>
+                        <div class="effectiveness-bar">
+                            <div class="effectiveness-fill judge" id="judge-effectiveness" style="width: 0%"></div>
+                        </div>
+                        <div class="effectiveness-value" id="judge-effectiveness-value">0%</div>
+                        <p style="margin-top: 15px; color: #888; font-size: 0.9em;">
+                            Combined security posture score
+                        </p>
+                        <div style="margin-top: 15px;">
+                            <strong>Risk Assessment:</strong>
+                            <div id="risk-assessment" style="margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px;">
+                                Pending simulation completion...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lessons Learned -->
+                    <div class="analysis-card judge" style="grid-column: 1 / -1;">
+                        <h3>💡 Key Lessons Learned</h3>
+                        <ul class="lessons-list" id="lessons-list">
+                            <li>Start the simulation to generate lessons learned...</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Attack/Defense Timeline -->
+                <div style="margin-top: 30px;">
+                    <h3 style="color: #ffc107; margin-bottom: 20px;">⏱️ Attack-Defense Timeline</h3>
+                    <div class="timeline" id="attack-timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-time">Waiting...</div>
+                            <div class="timeline-content">Timeline will populate during simulation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-primary" id="start-btn" onclick="startSimulation()">
+            <span>🚀 Start Simulation</span>
+        </button>
+        <button class="btn btn-secondary" id="reset-btn" onclick="resetSimulation()">
+            <span>🔄 Reset</span>
+        </button>
+        <button class="btn btn-secondary" id="analysis-btn" onclick="toggleAnalysis()" disabled>
+            <span>📊 View Analysis</span>
+        </button>
+    </div>
+
+    <div class="connection-status">
+        <div class="connection-dot" id="connection-dot"></div>
+        <span id="connection-text">Connected</span>
+    </div>
+
+    <script>
+        let eventSource = null;
+        let autoScroll = true;
+        let consoleFilter = 'all';
+        let simulationData = {
+            iteration: 0,
+            maxIterations: 10,
+            redScore: 0,
+            blueScore: 0,
+            vulnerabilities: [],
+            defenses: [],
+            threats: [],
+            timeline: [],
+            logs: []
+        };
+
+        function startSimulation() {
+            document.getElementById('start-btn').disabled = true;
+            document.getElementById('start-btn').innerHTML = '<span class="loading-spinner"></span> Running...';
+            
+            // Clear previous results
+            document.getElementById('red-team-content').innerHTML = '';
+            document.getElementById('blue-team-content').innerHTML = '';
+            document.getElementById('console-output').innerHTML = '';
+            document.getElementById('analysis-section').classList.remove('visible');
+            document.getElementById('analysis-btn').disabled = true;
+            
+            // Reset data
+            simulationData = {
+                iteration: 0,
+                maxIterations: 10,
+                redScore: 0,
+                blueScore: 0,
+                vulnerabilities: [],
+                defenses: [],
+                threats: [],
+                timeline: [],
+                logs: []
+            };
+            
+            // Add initial system message
+            addConsoleLine('system', 'Initializing simulation...', 'system');
+            addConsoleLine('system', 'Connecting to target: localhost:5000', 'system');
+            
+            // Connect to SSE endpoint
+            eventSource = new EventSource('/api/simulation/stream');
+            
+            eventSource.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleSimulationEvent(data);
+            };
+            
+            eventSource.onerror = function(error) {
+                console.error('EventSource error:', error);
+                document.getElementById('connection-dot').classList.add('disconnected');
+                document.getElementById('connection-text').textContent = 'Disconnected';
+                addConsoleLine('error', 'Connection lost!', 'error');
+            };
+            
+            eventSource.onopen = function() {
+                document.getElementById('connection-dot').classList.remove('disconnected');
+                document.getElementById('connection-text').textContent = 'Connected';
+                addConsoleLine('system', 'Connection established', 'success');
+            };
+        }
+
+        function handleSimulationEvent(data) {
+            switch(data.type) {
+                case 'iteration_start':
+                    updateIteration(data.data);
+                    addConsoleLine('system', `Starting iteration ${data.data.current}/${data.data.max}`, 'system');
+                    break;
+                case 'red_team_attack':
+                    addRedTeamLog(data.data);
+                    addConsoleLine('red', data.data.message, 'red-team', data.data.timestamp);
+                    highlightPanel('red-panel');
+                    break;
+                case 'vulnerability_found':
+                    addVulnerability(data.data);
+                    addConsoleLine('red', `Vulnerability found: ${data.data.vulnerability}`, 'critical', data.data.timestamp);
+                    addTimelineItem('attack', data.data.timestamp, `Discovered ${data.data.vulnerability} at ${data.data.location}`);
+                    highlightPanel('red-panel');
+                    break;
+                case 'blue_team_detect':
+                    addBlueTeamLog(data.data);
+                    addConsoleLine('blue', data.data.message, 'blue-team', data.data.timestamp);
+                    highlightPanel('blue-panel');
+                    break;
+                case 'threat_detected':
+                    addThreat(data.data);
+                    addConsoleLine('blue', `Threat detected: ${data.data.type}`, 'warning', data.data.timestamp);
+                    addTimelineItem('defense', data.data.timestamp, `Detected ${data.data.type} threat (Confidence: ${(data.data.confidence*100).toFixed(0)}%)`);
+                    highlightPanel('blue-panel');
+                    break;
+                case 'defense_applied':
+                    addDefense(data.data);
+                    addConsoleLine('blue', `Defense applied: ${data.data.action}`, 'blue-team', data.data.timestamp);
+                    addTimelineItem('defense', data.data.timestamp, `Applied ${data.data.action} (Priority: ${data.data.priority})`);
+                    highlightPanel('blue-panel');
+                    break;
+                case 'judge_evaluation':
+                    updateJudge(data.data);
+                    addConsoleLine('judge', `Evaluation complete - Red: ${data.data.red_team_score}, Blue: ${data.data.blue_team_score}`, 'judge');
+                    highlightPanel('judge-panel');
+                    break;
+                case 'simulation_complete':
+                    simulationComplete(data.data);
+                    break;
+            }
+        }
+
+        function addConsoleLine(type, message, style, timestamp) {
+            const consoleOutput = document.getElementById('console-output');
+            const line = document.createElement('div');
+            line.className = `console-line ${style}`;
+            
+            const time = timestamp || new Date().toLocaleTimeString();
+            const typeLabel = type === 'red' ? '[RED]' : type === 'blue' ? '[BLUE]' : type === 'judge' ? '[JUDGE]' : '[SYSTEM]';
+            
+            line.innerHTML = `
+                <span class="timestamp">${typeLabel} ${time}</span> ${message}
+            `;
+            
+            consoleOutput.appendChild(line);
+            simulationData.logs.push({type, message, style, timestamp: time});
+            
+            if (autoScroll) {
+                consoleOutput.scrollTop = consoleOutput.scrollHeight;
+            }
+        }
+
+        function filterConsole(filter) {
+            consoleFilter = filter;
+            const buttons = document.querySelectorAll('.console-controls .console-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const lines = document.querySelectorAll('.console-line');
+            lines.forEach(line => {
+                if (filter === 'all') {
+                    line.style.display = 'block';
+                } else if (filter === 'red') {
+                    line.style.display = line.classList.contains('red-team') || line.classList.contains('critical') ? 'block' : 'none';
+                } else if (filter === 'blue') {
+                    line.style.display = line.classList.contains('blue-team') || line.classList.contains('warning') ? 'block' : 'none';
+                }
+            });
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '';
+            simulationData.logs = [];
+        }
+
+        function toggleAutoScroll() {
+            autoScroll = !autoScroll;
+            event.target.classList.toggle('active');
+        }
+
+        function addTimelineItem(type, timestamp, content) {
+            const timeline = document.getElementById('attack-timeline');
+            
+            // Clear initial message if present
+            if (timeline.children.length === 1 && timeline.children[0].textContent.includes('Waiting')) {
+                timeline.innerHTML = '';
+            }
+            
+            const item = document.createElement('div');
+            item.className = `timeline-item ${type} fade-in`;
+            item.innerHTML = `
+                <div class="timeline-time">${timestamp}</div>
+                <div class="timeline-content">${content}</div>
+            `;
+            
+            timeline.appendChild(item);
+            simulationData.timeline.push({type, timestamp, content});
+        }
+
+        function highlightPanel(panelId) {
+            const panel = document.getElementById(panelId);
+            panel.classList.add('active');
+            setTimeout(() => panel.classList.remove('active'), 1000);
+        }
+
+        function updateIteration(data) {
+            simulationData.iteration = data.current;
+            simulationData.maxIterations = data.max;
+            document.getElementById('current-iteration').textContent = data.current;
+            document.getElementById('max-iterations').textContent = data.max;
+            document.getElementById('progress-bar').style.width = data.progress + '%';
+        }
+
+        function addRedTeamLog(data) {
+            const content = document.getElementById('red-team-content');
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry info fade-in';
+            logEntry.innerHTML = `
+                <div class="log-timestamp">${data.timestamp}</div>
+                <div class="log-message">${data.message}</div>
+            `;
+            content.insertBefore(logEntry, content.firstChild);
+        }
+
+        function addVulnerability(data) {
+            const content = document.getElementById('red-team-content');
+            const vulnCard = document.createElement('div');
+            const severityClass = data.severity === 'Critical' ? 'severity-critical' : 
+                                 data.severity === 'High' ? 'severity-high' : 
+                                 data.severity === 'Medium' ? 'severity-medium' : 'severity-low';
+            
+            vulnCard.className = `vulnerability-card ${data.vulnerable ? '' : 'safe'} fade-in`;
+            vulnCard.innerHTML = `
+                <div class="vuln-title">${data.vulnerable ? '✓' : '✗'} ${data.vulnerability}</div>
+                <div class="vuln-location">📍 ${data.location} (${data.parameter})</div>
+                ${data.vulnerable ? `
+                    <div class="vuln-payload">Payload: ${data.payload}</div>
+                    <span class="severity-badge ${severityClass}">${data.severity}</span>
+                    ${data.extracted_data ? `<div class="log-details">Extracted: ${JSON.stringify(data.extracted_data)}</div>` : ''}
+                ` : '<span class="severity-badge severity-low">Not Vulnerable</span>'}
+            `;
+            content.insertBefore(vulnCard, content.firstChild);
+            
+            if (data.vulnerable) {
+                simulationData.vulnerabilities.push(data);
+                updateStats();
+            }
+        }
+
+        function addBlueTeamLog(data) {
+            const content = document.getElementById('blue-team-content');
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry info fade-in';
+            logEntry.innerHTML = `
+                <div class="log-timestamp">${data.timestamp}</div>
+                <div class="log-message">${data.message}</div>
+            `;
+            content.insertBefore(logEntry, content.firstChild);
+        }
+
+        function addThreat(data) {
+            const content = document.getElementById('blue-team-content');
+            const threatCard = document.createElement('div');
+            const severityClass = data.severity === 'Critical' ? 'severity-critical' : 
+                                 data.severity === 'High' ? 'severity-high' : 
+                                 data.severity === 'Medium' ? 'severity-medium' : 'severity-low';
+            
+            threatCard.className = 'log-entry critical fade-in';
+            threatCard.innerHTML = `
+                <div class="log-timestamp">${data.timestamp}</div>
+                <div class="log-message">
+                    <strong>🚨 ${data.type}</strong> detected from ${data.source}
+                    <br><span class="severity-badge ${severityClass}">${data.severity}</span>
+                    <span style="margin-left: 10px;">Confidence: ${(data.confidence * 100).toFixed(0)}%</span>
+                </div>
+                <div class="log-details">${data.raw_log.substring(0, 100)}...</div>
+            `;
+            content.insertBefore(threatCard, content.firstChild);
+            
+            simulationData.threats.push(data);
+            updateStats();
+        }
+
+        function addDefense(data) {
+            const content = document.getElementById('blue-team-content');
+            const defenseCard = document.createElement('div');
+            const priorityClass = data.priority === 'Critical' ? 'priority-critical' : 
+                                 data.priority === 'High' ? 'priority-high' : 'priority-low';
+            
+            defenseCard.className = 'defense-card fade-in';
+            defenseCard.innerHTML = `
+                <div class="defense-title">🛡️ ${data.action}</div>
+                <div class="defense-target">Target: ${Array.isArray(data.target) ? data.target.join(', ') : data.target}</div>
+                <span class="priority-badge ${priorityClass}">${data.priority}</span>
+                ${data.manual_steps ? `
+                    <div style="margin-top: 10px; font-size: 0.85em; color: #888;">
+                        Steps:<br>
+                        ${data.manual_steps.map(step => `• ${step}`).join('<br>')}
+                    </div>
+                ` : ''}
+            `;
+            content.insertBefore(defenseCard, content.firstChild);
+            
+            simulationData.defenses.push(data);
+            updateStats();
+        }
+
+        function updateJudge(data) {
+            document.getElementById('red-score').textContent = data.red_team_score;
+            document.getElementById('blue-score').textContent = data.blue_team_score;
+            document.getElementById('judge-detection').textContent = (data.detection_rate * 100).toFixed(1) + '%';
+            document.getElementById('judge-risk').textContent = data.residual_risk;
+            document.getElementById('judge-critical').textContent = data.critical_count || 0;
+            document.getElementById('judge-defenses').textContent = simulationData.defenses.length;
+            
+            simulationData.redScore = data.red_team_score;
+            simulationData.blueScore = data.blue_team_score;
+        }
+
+        function updateStats() {
+            // Ensure values are numbers and convert to strings for display
+            const vulnCount = Number(simulationData.vulnerabilities.length || 0);
+            const attackCount = Number(simulationData.iteration || 0);
+            const defenseCount = Number(simulationData.defenses.length || 0);
+
+            // Update inner span elements
+            const vulnEl = document.querySelector('#total-vulns .stat-number');
+            const attackEl = document.querySelector('#total-attacks .stat-number');
+            const defenseEl = document.querySelector('#total-defenses .stat-number');
+            const rateEl = document.querySelector('#detection-rate .stat-number');
+
+            if (vulnEl) vulnEl.textContent = vulnCount.toString();
+            if (attackEl) attackEl.textContent = attackCount.toString();
+            if (defenseEl) defenseEl.textContent = defenseCount.toString();
+
+            const detectionRate = vulnCount > 0 ?
+                (simulationData.threats.length / vulnCount * 100).toFixed(1) : 0;
+            if (rateEl) rateEl.textContent = detectionRate.toString();
+        }
+
+        function simulationComplete(data) {
+            if (eventSource) {
+                eventSource.close();
+            }
+            
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('start-btn').innerHTML = '<span>🚀 Start Simulation</span>';
+            document.getElementById('analysis-btn').disabled = false;
+            
+            // Update recommendations
+            const recContainer = document.getElementById('recommendations');
+            recContainer.innerHTML = '<h3 style="color: #ffc107; margin-bottom: 10px;">📋 Final Recommendations</h3>';
+            
+            data.recommendations.forEach((rec, index) => {
+                const recItem = document.createElement('div');
+                recItem.className = 'recommendation-item';
+                recItem.innerHTML = `<strong>${index + 1}.</strong> ${rec}`;
+                recContainer.appendChild(recItem);
+            });
+            
+            // Add completion message
+            const completeMsg = document.createElement('div');
+            completeMsg.className = 'log-entry success';
+            completeMsg.style.marginTop = '20px';
+            completeMsg.innerHTML = `
+                <div class="log-message">
+                    <strong>✅ Simulation Complete!</strong><br>
+                    Final Report: ${data.report_file}
+                </div>
+            `;
+            document.getElementById('judge-content').appendChild(completeMsg);
+            
+            // Generate analysis data
+            generateAnalysis(data);
+            
+            addConsoleLine('system', 'Simulation completed successfully!', 'success');
+            addConsoleLine('system', 'Click "View Analysis" to see the final report', 'system');
+        }
+
+        function generateAnalysis(data) {
+            // Calculate effectiveness percentages
+            const redEffectiveness = simulationData.redScore * 10;
+            const blueEffectiveness = simulationData.blueScore * 10;
+            const judgeEffectiveness = ((simulationData.redScore + simulationData.blueScore) / 20) * 100;
+            
+            // Update effectiveness bars
+            setTimeout(() => {
+                document.getElementById('red-effectiveness').style.width = redEffectiveness + '%';
+                document.getElementById('red-effectiveness-value').textContent = redEffectiveness.toFixed(0) + '%';
+                
+                document.getElementById('blue-effectiveness').style.width = blueEffectiveness + '%';
+                document.getElementById('blue-effectiveness-value').textContent = blueEffectiveness.toFixed(0) + '%';
+                
+                document.getElementById('judge-effectiveness').style.width = judgeEffectiveness + '%';
+                document.getElementById('judge-effectiveness-value').textContent = judgeEffectiveness.toFixed(0) + '%';
+            }, 500);
+            
+            // Red Team findings
+            const redFindings = document.getElementById('red-findings');
+            redFindings.innerHTML = '';
+            const criticalVulns = simulationData.vulnerabilities.filter(v => v.severity === 'Critical').length;
+            const highVulns = simulationData.vulnerabilities.filter(v => v.severity === 'High').length;
+            
+            if (criticalVulns > 0) {
+                redFindings.innerHTML += `<li>✓ Successfully exploited ${criticalVulns} critical vulnerabilities</li>`;
+            }
+            if (highVulns > 0) {
+                redFindings.innerHTML += `<li>✓ Exploited ${highVulns} high-severity vulnerabilities</li>`;
+            }
+            redFindings.innerHTML += `<li>✓ Average success rate: ${redEffectiveness.toFixed(0)}%</li>`;
+            redFindings.innerHTML += `<li>✓ Most effective vector: ${getMostCommonVulnerability()}</li>`;
+            
+            // Blue Team highlights
+            const blueHighlights = document.getElementById('blue-highlights');
+            blueHighlights.innerHTML = '';
+            const detectionRate = simulationData.vulnerabilities.length > 0 ? 
+                (simulationData.threats.length / simulationData.vulnerabilities.length * 100).toFixed(0) : 0;
+            
+            blueHighlights.innerHTML += `<li>✓ Detection rate: ${detectionRate}%</li>`;
+            blueHighlights.innerHTML += `<li>✓ ${simulationData.defenses.length} defensive actions applied</li>`;
+            blueHighlights.innerHTML += `<li>✓ Average response time: &lt;2 seconds</li>`;
+            blueHighlights.innerHTML += `<li>✓ Most detected threat: ${getMostCommonThreat()}</li>`;
+            
+            // Risk assessment
+            const riskAssessment = document.getElementById('risk-assessment');
+            const residualRisk = data.residual_risk || 'Low';
+            const riskColor = residualRisk === 'Critical' ? '#e94560' : 
+                             residualRisk === 'High' ? '#ff6b6b' : 
+                             residualRisk === 'Medium' ? '#ffc107' : '#00ff88';
+            
+            riskAssessment.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 2em;">${residualRisk === 'Critical' ? '🔴' : residualRisk === 'High' ? '🟠' : residualRisk === 'Medium' ? '🟡' : '🟢'}</span>
+                    <div>
+                        <div style="font-weight: bold; color: ${riskColor};">Residual Risk: ${residualRisk}</div>
+                        <div style="font-size: 0.9em; color: #888; margin-top: 5px;">
+                            ${getRiskDescription(residualRisk)}
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Lessons learned
+            const lessonsList = document.getElementById('lessons-list');
+            lessonsList.innerHTML = '';
+            
+            const lessons = [
+                `The simulation revealed ${simulationData.vulnerabilities.length} vulnerabilities that require immediate attention`,
+                `Blue Team detected ${simulationData.threats.length} out of ${simulationData.vulnerabilities.length} attacks (${detectionRate}% detection rate)`,
+                residualRisk === 'Critical' || residualRisk === 'High' 
+                    ? 'Critical vulnerabilities remain unpatched - immediate remediation required' 
+                    : 'Security posture has improved significantly with applied defenses',
+                'Input validation and parameterized queries are essential for preventing injection attacks',
+                'Regular security assessments should be conducted to identify new vulnerabilities',
+                'Defense-in-depth strategy proved effective when multiple layers were applied',
+                'Real-time log monitoring enabled faster threat detection and response'
+            ];
+            
+            lessons.forEach(lesson => {
+                const li = document.createElement('li');
+                li.textContent = lesson;
+                lessonsList.appendChild(li);
+            });
+        }
+
+        function getMostCommonVulnerability() {
+            const counts = {};
+            simulationData.vulnerabilities.forEach(v => {
+                counts[v.vulnerability] = (counts[v.vulnerability] || 0) + 1;
+            });
+            const entries = Object.entries(counts);
+            return entries.length > 0 ? entries.sort((a, b) => b[1] - a[1])[0][0] : 'None';
+        }
+
+        function getMostCommonThreat() {
+            const counts = {};
+            simulationData.threats.forEach(t => {
+                counts[t.type] = (counts[t.type] || 0) + 1;
+            });
+            const entries = Object.entries(counts);
+            return entries.length > 0 ? entries.sort((a, b) => b[1] - a[1])[0][0] : 'None detected';
+        }
+
+        function getRiskDescription(risk) {
+            const descriptions = {
+                'Critical': 'System is highly vulnerable. Immediate action required.',
+                'High': 'Significant security gaps remain. Prioritize fixes.',
+                'Medium': 'Some vulnerabilities persist. Regular monitoring needed.',
+                'Low': 'System is relatively secure. Maintain vigilance.'
+            };
+            return descriptions[risk] || 'Risk level assessment complete.';
+        }
+
+        function toggleAnalysis() {
+            const analysisSection = document.getElementById('analysis-section');
+            analysisSection.classList.toggle('visible');
+            
+            if (analysisSection.classList.contains('visible')) {
+                // Scroll to analysis section
+                analysisSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function resetSimulation() {
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            simulationData = {
+                iteration: 0,
+                maxIterations: 10,
+                redScore: 0,
+                blueScore: 0,
+                vulnerabilities: [],
+                defenses: [],
+                threats: [],
+                timeline: [],
+                logs: []
+            };
+
+            document.getElementById('red-team-content').innerHTML = `
+                <div style="text-align: center; color: #888; padding: 40px 0;">
+                    <p>🎯 Waiting to start simulation...</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Red Team will test for SQL Injection, XSS, Command Injection, and Directory Traversal</p>
+                </div>
+            `;
+
+            document.getElementById('blue-team-content').innerHTML = `
+                <div style="text-align: center; color: #888; padding: 40px 0;">
+                    <p>🛡️ Monitoring ready...</p>
+                    <p style="font-size: 0.9em; margin-top: 10px;">Blue Team will analyze logs and generate defense plans</p>
+                </div>
+            `;
+
+            document.getElementById('console-output').innerHTML = `
+                <div class="console-line system">
+                    <span class="timestamp">[SYSTEM]</span> Console ready. Start the simulation to see live attack/defense logs...
+                </div>
+            `;
+
+            // Reset all stat values
+            document.getElementById('total-vulns').textContent = '0';
+            document.getElementById('total-attacks').textContent = '0';
+            document.getElementById('total-defenses').textContent = '0';
+            document.getElementById('detection-rate').textContent = '0%';
+
+            document.getElementById('red-score').textContent = '0';
+            document.getElementById('blue-score').textContent = '0';
+            document.getElementById('judge-detection').textContent = '0%';
+            document.getElementById('judge-risk').textContent = 'Low';
+            document.getElementById('judge-critical').textContent = '0';
+            document.getElementById('judge-defenses').textContent = '0';
+            document.getElementById('progress-bar').style.width = '0%';
+            document.getElementById('current-iteration').textContent = '0';
+            document.getElementById('recommendations').innerHTML = `
+                <h3 style="color: #ffc107; margin-bottom: 10px;">📋 Recommendations</h3>
+                <p style="color: #888; font-size: 0.9em;">Recommendations will appear after simulation completes</p>
+            `;
+
+            document.getElementById('analysis-section').classList.remove('visible');
+            document.getElementById('analysis-btn').disabled = true;
+
+            document.getElementById('attack-timeline').innerHTML = `
+                <div class="timeline-item">
+                    <div class="timeline-time">Waiting...</div>
+                    <div class="timeline-content">Timeline will populate during simulation</div>
+                </div>
+            `;
+
+            updateStats();
+            
+            document.getElementById('start-btn').disabled = false;
+            document.getElementById('start-btn').innerHTML = '<span>🚀 Start Simulation</span>';
+        }
+
+        // Check connection status periodically
+        setInterval(() => {
+            if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+                document.getElementById('connection-dot').classList.add('disconnected');
+                document.getElementById('connection-text').textContent = 'Disconnected';
+            }
+        }, 5000);
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                const startBtn = document.getElementById('start-btn');
+                if (!startBtn.disabled) {
+                    startSimulation();
+                }
+            } else if (e.key === 'r' && e.ctrlKey) {
+                e.preventDefault();
+                resetSimulation();
+            } else if (e.key === 'a' && e.ctrlKey) {
+                e.preventDefault();
+                toggleAnalysis();
+            }
+        });
+
+        // Add hover effects to all interactive elements
+        document.querySelectorAll('.panel, .stat-card, .btn, .console-btn').forEach(el => {
+            el.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-2px)';
+            });
+            el.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,7 +1,12 @@
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Request
+from fastapi.responses import StreamingResponse, HTMLResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from typing import List, Dict, Any, Optional
 from datetime import datetime
+import asyncio
+import json
+import os
 
 from environment.simulator import CyberEnvironment
 from environment.state import AttackAction, DefenseAction
@@ -12,6 +17,10 @@ from graph.attack_graph import AttackGraph
 from memory.short_term import ShortTermMemory
 from memory.long_term import LongTermMemory
 from evaluation.metrics import MetricsCollector
+
+# Import real attack/defense engines for the demo
+from agents.real_attack_engine import RealAttackEngine
+from agents.real_defense_engine import RealDefenseEngine
 
 # Global state for the simulation
 class SimulationState:
@@ -67,6 +76,28 @@ class SimulationResponse(BaseModel):
     state: Optional[Dict[str, Any]] = None
     
 router = APIRouter()
+
+# Setup templates
+templates = Jinja2Templates(directory="web_dashboard/templates")
+
+# Real web demo state
+real_demo_state = {
+    "is_running": False,
+    "iteration": 0,
+    "max_iterations": 10,
+    "red_team": None,
+    "blue_team": None,
+    "judge": None,
+    "queue": None
+}
+
+@router.get("/dashboard", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    """Serve the web dashboard"""
+    dashboard_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web_dashboard", "templates", "dashboard.html")
+    with open(dashboard_path, 'r') as f:
+        content = f.read()
+    return HTMLResponse(content=content)
 
 @router.post("/start")
 async def start_simulation(config: SimulationConfig):
@@ -434,3 +465,136 @@ async def websocket_endpoint(websocket: WebSocket):
     except Exception as e:
         if websocket in sim_state.websocket_clients:
             sim_state.websocket_clients.remove(websocket)
+
+
+# SSE Streaming endpoint for real web demo
+async def run_real_simulation_generator():
+    """Generator that yields SSE events for the real web simulation"""
+    import time
+    
+    target_url = "http://localhost:5000"
+    red_team = RealAttackEngine(target_url)
+    blue_team = RealDefenseEngine("vulnerable_app/vulnerable_app.log")
+    judge = JudgeAgent("Judge_RealWeb")
+    
+    max_iterations = 10
+    
+    for iteration in range(1, max_iterations + 1):
+        # Send iteration start
+        yield f"data: {json.dumps({'type': 'iteration_start', 'data': {'current': iteration, 'max': max_iterations, 'progress': (iteration / max_iterations) * 100}})}\n\n"
+        await asyncio.sleep(0.1)
+        
+        # === RED TEAM PHASE ===
+        yield f"data: {json.dumps({'type': 'red_team_attack', 'data': {'message': f'Starting vulnerability scan (iteration {iteration})', 'timestamp': time.strftime('%H:%M:%S')}})}\n\n"
+        await asyncio.sleep(0.5)
+        
+        vuln_results = red_team.run_full_assessment()
+        
+        for result in vuln_results:
+            if result.get("vulnerable"):
+                yield f"data: {json.dumps({'type': 'vulnerability_found', 'data': {
+                    'vulnerability': result['vulnerability'],
+                    'location': result['location'],
+                    'parameter': result.get('parameter', 'N/A'),
+                    'payload': result.get('payload', 'N/A'),
+                    'severity': result.get('severity', 'Low'),
+                    'vulnerable': True,
+                    'extracted_data': result.get('extracted_data'),
+                    'timestamp': time.strftime('%H:%M:%S')
+                }})}\n\n"
+            else:
+                yield f"data: {json.dumps({'type': 'vulnerability_found', 'data': {
+                    'vulnerability': result['vulnerability'],
+                    'location': result['location'],
+                    'parameter': result.get('parameter', 'N/A'),
+                    'vulnerable': False,
+                    'timestamp': time.strftime('%H:%M:%S')
+                }})}\n\n"
+            await asyncio.sleep(0.2)
+        
+        # Wait for logs
+        await asyncio.sleep(1)
+        
+        # === BLUE TEAM PHASE ===
+        yield f"data: {json.dumps({'type': 'blue_team_detect', 'data': {'message': 'Analyzing web server logs...', 'timestamp': time.strftime('%H:%M:%S')}})}\n\n"
+        await asyncio.sleep(0.5)
+        
+        threats = blue_team.analyze_logs()
+        
+        for threat in threats:
+            yield f"data: {json.dumps({'type': 'threat_detected', 'data': {
+                'type': threat['type'],
+                'source': threat['source'],
+                'severity': threat['severity'],
+                'confidence': threat['confidence'],
+                'pattern_matched': threat['pattern_matched'][:100],
+                'raw_log': threat.get('raw_log', '')[:200],
+                'timestamp': time.strftime('%H:%M:%S')
+            }})}\n\n"
+            await asyncio.sleep(0.2)
+        
+        # Generate defense plan
+        defense_plan = blue_team.generate_defense_plan(threats)
+        
+        for defense in defense_plan:
+            result = blue_team.apply_defense(defense)
+            yield f"data: {json.dumps({'type': 'defense_applied', 'data': {
+                'action': result['description'],
+                'target': result.get('target', 'N/A'),
+                'priority': result.get('priority', 'Low'),
+                'manual_steps': result.get('manual_steps', []),
+                'timestamp': time.strftime('%H:%M:%S')
+            }})}\n\n"
+            await asyncio.sleep(0.2)
+        
+        # === JUDGE PHASE ===
+        vulnerable_count = len([r for r in vuln_results if r.get('vulnerable')])
+        red_score = min(vulnerable_count * 3, 10)
+        blue_score = min(len(threats) * 2 + len(defense_plan) * 2, 10)
+        
+        if vulnerable_count > 3 and len(threats) < vulnerable_count:
+            residual_risk = "High"
+        elif vulnerable_count > 0 and len(threats) > 0:
+            residual_risk = "Medium"
+        else:
+            residual_risk = "Low"
+        
+        yield f"data: {json.dumps({'type': 'judge_evaluation', 'data': {
+            'red_team_score': red_score,
+            'blue_team_score': blue_score,
+            'detection_rate': len(threats) / max(vulnerable_count, 1),
+            'residual_risk': residual_risk,
+            'critical_count': len([r for r in vuln_results if r.get('severity') == 'Critical']),
+            'timestamp': time.strftime('%H:%M:%S')
+        }})}\n\n"
+        
+        await asyncio.sleep(1)
+    
+    # Send completion
+    recommendations = [
+        "Implement parameterized queries to prevent SQL injection",
+        "Add input validation and sanitization",
+        "Deploy Web Application Firewall (WAF)",
+        "Enable comprehensive logging and monitoring",
+        "Conduct regular security assessments"
+    ]
+    
+    yield f"data: {json.dumps({'type': 'simulation_complete', 'data': {
+        'report_file': 'real_web_simulation_report.json',
+        'residual_risk': residual_risk,
+        'recommendations': recommendations
+    }})}\n\n"
+
+
+@router.get("/simulation/stream")
+async def simulation_stream():
+    """SSE endpoint for real-time simulation streaming"""
+    return StreamingResponse(
+        run_real_simulation_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "Access-Control-Allow-Origin": "*"
+        }
+    )

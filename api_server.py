@@ -1,5 +1,6 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from api.routes import router as api_router
 
 app = FastAPI(
@@ -22,11 +23,7 @@ app.include_router(api_router, prefix="/api")
 
 @app.get("/")
 async def root():
-    return {
-        "message": "Autonomous Cyber Defense Arena API",
-        "docs": "/docs",
-        "version": "1.0.0"
-    }
+    return RedirectResponse(url="/api/dashboard")
 
 @app.get("/health")
 async def health_check():
