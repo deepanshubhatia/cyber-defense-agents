@@ -1585,6 +1585,7 @@
                 case 'iteration_start':
                     updateIteration(data.data);
                     addConsoleLine('system', `Starting iteration ${data.data.current}/${data.data.max}`, 'system');
+                    // Note: Don't clear arrays here - we want to accumulate across iterations
                     break;
                 case 'red_team_attack':
                     addRedTeamLog(data.data);
@@ -1803,7 +1804,8 @@
         function updateJudge(data) {
             document.getElementById('red-score').textContent = data.red_team_score;
             document.getElementById('blue-score').textContent = data.blue_team_score;
-            document.getElementById('judge-detection').textContent = (data.detection_rate * 100).toFixed(1) + '%';
+            const detectionRatePercent = Math.min((data.detection_rate * 100), 100).toFixed(1);
+            document.getElementById('judge-detection').textContent = detectionRatePercent + '%';
             document.getElementById('judge-risk').textContent = data.residual_risk;
             document.getElementById('judge-critical').textContent = data.critical_count || 0;
             document.getElementById('judge-defenses').textContent = simulationData.defenses.length;
@@ -1829,7 +1831,7 @@
             if (defenseEl) defenseEl.textContent = defenseCount.toString();
 
             const detectionRate = vulnCount > 0 ?
-                (simulationData.threats.length / vulnCount * 100).toFixed(1) : 0;
+                Math.min((simulationData.threats.length / vulnCount * 100), 100).toFixed(1) : 0;
             if (rateEl) rateEl.textContent = detectionRate.toString();
         }
 
@@ -1873,11 +1875,11 @@
         }
 
         function generateAnalysis(data) {
-            // Calculate effectiveness percentages
-            const redEffectiveness = simulationData.redScore * 10;
-            const blueEffectiveness = simulationData.blueScore * 10;
-            const judgeEffectiveness = ((simulationData.redScore + simulationData.blueScore) / 20) * 100;
-            
+            // Calculate effectiveness percentages (capped at 100%)
+            const redEffectiveness = Math.min(simulationData.redScore * 10, 100);
+            const blueEffectiveness = Math.min(simulationData.blueScore * 10, 100);
+            const judgeEffectiveness = Math.min(((simulationData.redScore + simulationData.blueScore) / 20) * 100, 100);
+
             // Update effectiveness bars
             setTimeout(() => {
                 document.getElementById('red-effectiveness').style.width = redEffectiveness + '%';
@@ -1909,8 +1911,8 @@
             const blueHighlights = document.getElementById('blue-highlights');
             blueHighlights.innerHTML = '';
             const detectionRate = simulationData.vulnerabilities.length > 0 ? 
-                (simulationData.threats.length / simulationData.vulnerabilities.length * 100).toFixed(0) : 0;
-            
+                Math.min((simulationData.threats.length / simulationData.vulnerabilities.length * 100), 100).toFixed(0) : 0;
+
             blueHighlights.innerHTML += `<li>✓ Detection rate: ${detectionRate}%</li>`;
             blueHighlights.innerHTML += `<li>✓ ${simulationData.defenses.length} defensive actions applied</li>`;
             blueHighlights.innerHTML += `<li>✓ Average response time: &lt;2 seconds</li>`;
