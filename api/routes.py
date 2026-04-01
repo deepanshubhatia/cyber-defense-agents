@@ -598,3 +598,128 @@ async def simulation_stream():
             "Access-Control-Allow-Origin": "*"
         }
     )
+
+# Test Endpoints for LLM Integration
+@router.post("/test/red-team")
+async def test_red_team():
+    """Test Red Team LLM integration"""
+    try:
+        # Initialize or use existing
+        if not sim_state.environment:
+            sim_state.environment = CyberEnvironment()
+            sim_state.environment.initialize()
+
+        if not sim_state.red_team:
+            sim_state.red_team = RedTeamAgent("RedTeam_Test", use_llm=True)
+
+        if not sim_state.attack_graph:
+            sim_state.attack_graph = AttackGraph()
+            sim_state.attack_graph.build_from_state(sim_state.environment.get_current_state())
+
+        # Test Red Team analysis
+        state = sim_state.environment.get_current_state()
+        analysis = sim_state.red_team.analyze_state(state, sim_state.attack_graph)
+
+        return {
+            "success": True,
+            "message": "Red Team LLM test successful",
+            "llm_enabled": sim_state.red_team.use_llm,
+            "analysis": {
+                "target": analysis.target,
+                "reasoning": analysis.reasoning[:200],  # First 200 chars
+                "confidence": float(analysis.confidence),
+                "stealth_level": analysis.stealth_level,
+                "exploit_chain": analysis.exploit_chain[:3] if analysis.exploit_chain else []
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Red Team test failed: {str(e)}",
+            "error": str(e)
+        }
+
+@router.post("/test/blue-team")
+async def test_blue_team():
+    """Test Blue Team LLM integration"""
+    try:
+        # Initialize or use existing
+        if not sim_state.environment:
+            sim_state.environment = CyberEnvironment()
+            sim_state.environment.initialize()
+
+        if not sim_state.blue_team:
+            sim_state.blue_team = BlueTeamAgent("BlueTeam_Test", use_llm=True)
+
+        # Test Blue Team analysis
+        state = sim_state.environment.get_current_state()
+        threats = sim_state.blue_team.analyze_logs(state)
+
+        return {
+            "success": True,
+            "message": "Blue Team LLM test successful",
+            "llm_enabled": sim_state.blue_team.use_llm,
+            "analysis": {
+                "threats_detected": len(threats),
+                "threats": [
+                    {
+                        "type": t.threat_type,
+                        "confidence": float(t.confidence),
+                        "affected_assets": t.affected_assets[:3],
+                        "severity": t.severity.name
+                    } for t in threats[:3]
+                ] if threats else []
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Blue Team test failed: {str(e)}",
+            "error": str(e)
+        }
+
+@router.post("/test/judge")
+async def test_judge():
+    """Test Judge LLM integration"""
+    try:
+        # Initialize or use existing
+        if not sim_state.environment:
+            sim_state.environment = CyberEnvironment()
+            sim_state.environment.initialize()
+
+        if not sim_state.judge:
+            sim_state.judge = JudgeAgent("Judge_Test", use_llm=True)
+
+        if not sim_state.attack_graph:
+            sim_state.attack_graph = AttackGraph()
+            sim_state.attack_graph.build_from_state(sim_state.environment.get_current_state())
+
+        # Test Judge evaluation
+        state = sim_state.environment.get_current_state()
+        evaluation = sim_state.judge.evaluate_iteration(
+            state,
+            sim_state.attack_graph,
+            attack_success=True,
+            defense_applied=True,
+            iteration=1,
+            red_team_confidence=0.8,
+            blue_team_confidence=0.7
+        )
+
+        return {
+            "success": True,
+            "message": "Judge LLM test successful",
+            "llm_enabled": sim_state.judge.use_llm,
+            "evaluation": {
+                "attack_score": evaluation.metrics.attack_score,
+                "defense_score": evaluation.metrics.defense_score,
+                "residual_risk": evaluation.metrics.residual_risk,
+                "recommendations": evaluation.recommendations[:3]
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Judge test failed: {str(e)}",
+            "error": str(e)
+        }
