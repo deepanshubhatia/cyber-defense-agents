@@ -1,7 +1,20 @@
+import asyncio
+import json
+import logging
 from typing import Dict, List, Optional, Tuple, Any
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from environment.state import SystemState, AssetStatus, AttackSeverity
 from graph.attack_graph import AttackGraph
+
+logger = logging.getLogger(__name__)
+
+# Optional LLM support
+try:
+    from llm.ollama_client import get_ollama_client
+    from llm.adapters import JudgeAnalysisAdapter
+    HAS_LLM = True
+except ImportError:
+    HAS_LLM = False
 
 
 @dataclass
@@ -24,9 +37,19 @@ class JudgeEvaluation:
 
 
 class JudgeAgent:
-    def __init__(self, name: str = "Judge_1"):
+    def __init__(self, name: str = "Judge_1", use_llm: bool = True):
         self.name = name
         self.evaluation_history: List[Dict] = []
+        self.use_llm = use_llm and HAS_LLM
+        self.llm_adapter = None
+
+        if self.use_llm:
+            try:
+                client = get_ollama_client()
+                self.llm_adapter = JudgeAnalysisAdapter(client)
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM adapter: {e}")
+                self.use_llm = False
 
     def evaluate_iteration(
         self,
@@ -72,15 +95,34 @@ class JudgeAgent:
             risk_score=risk_score
         )
         
-        # Identify weaknesses
-        weaknesses = self._identify_weaknesses(state, metrics)
-        
-        # Generate recommendations
-        recommendations = self._generate_recommendations(state, metrics, weaknesses)
-        
-        # Generate summary
-        summary = self._generate_summary(state, metrics, attack_success, defense_applied)
-        
+        # Try LLM-backed analysis first
+        weaknesses = None
+        recommendations = None
+        summary = None
+
+        if self.use_llm and self.llm_adapter:
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                llm_result = loop.run_until_complete(
+                    self._evaluate_with_llm(
+                        metrics, state, attack_success, defense_applied
+                    )
+                )
+                loop.close()
+
+                if llm_result:
+                    recommendations, weaknesses, summary = llm_result
+                    logger.info("[Judge] Using LLM-backed analysis")
+            except Exception as e:
+                logger.warning(f"LLM analysis failed, falling back to rule-based: {e}")
+
+        # Fall back to rule-based if LLM failed
+        if weaknesses is None or recommendations is None or summary is None:
+            weaknesses = self._identify_weaknesses(state, metrics)
+            recommendations = self._generate_recommendations(state, metrics, weaknesses)
+            summary = self._generate_summary(state, metrics, attack_success, defense_applied)
+
         evaluation = JudgeEvaluation(
             metrics=metrics,
             recommendations=recommendations,
@@ -97,6 +139,26 @@ class JudgeAgent:
         })
         
         return evaluation
+
+    async def _evaluate_with_llm(
+        self,
+        metrics: EvaluationMetrics,
+        state: SystemState,
+        attack_success: bool,
+        defense_applied: bool
+    ) -> Optional[Tuple[List[str], List[str], str]]:
+        """Evaluate using LLM"""
+        if not self.llm_adapter:
+            return None
+
+        # Convert metrics to dict for LLM
+        metrics_dict = asdict(metrics)
+
+        result = await self.llm_adapter.analyze(
+            metrics_dict, state, attack_success, defense_applied
+        )
+
+        return result
 
     def _calculate_attack_score(
         self, 

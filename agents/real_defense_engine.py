@@ -2,16 +2,39 @@ from typing import Dict, List, Optional, Any, Tuple
 import re
 from datetime import datetime
 import time
+import asyncio
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Optional LLM support
+try:
+    from llm.ollama_client import get_ollama_client
+    from llm.adapters import DefenseEngineAnalysisAdapter
+    HAS_LLM = True
+except ImportError:
+    HAS_LLM = False
+
 
 class RealDefenseEngine:
     """Engine for detecting and defending against real web attacks"""
     
-    def __init__(self, log_file: str = "vulnerable_app.log"):
+    def __init__(self, log_file: str = "vulnerable_app.log", use_llm: bool = True):
         self.log_file = log_file
         self.last_position = 0
         self.detected_threats: List[Dict] = []
         self.active_defenses: List[Dict] = []
-        
+        self.use_llm = use_llm and HAS_LLM
+        self.llm_adapter = None
+
+        if self.use_llm:
+            try:
+                client = get_ollama_client()
+                self.llm_adapter = DefenseEngineAnalysisAdapter(client)
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM adapter: {e}")
+                self.use_llm = False
+
         # Attack signatures for detection
         self.signatures = {
             "SQL_INJECTION": [
@@ -65,26 +88,84 @@ class RealDefenseEngine:
         }
     
     def analyze_logs(self, lines_to_read: int = 100) -> List[Dict]:
-        """Analyze log file for attack patterns"""
+        """Analyze log file for attack patterns
+
+        This method uses LLM if available, falling back to signature-based detection.
+        """
+        # First, get raw log lines
+        raw_lines = self._read_new_logs()
+
+        if not raw_lines:
+            return []
+
+        # Try LLM-backed analysis first
+        if self.use_llm and self.llm_adapter:
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                threats = loop.run_until_complete(
+                    self._analyze_logs_with_llm(raw_lines)
+                )
+                loop.close()
+
+                if threats:
+                    logger.info("[Defense Engine] Using LLM-backed analysis")
+                    # Store threats
+                    for threat in threats:
+                        self.detected_threats.append(threat)
+                    return threats
+            except Exception as e:
+                logger.warning(f"LLM analysis failed, falling back to signature-based: {e}")
+
+        # Fall back to signature-based detection
+        return self._analyze_logs_rule_based(raw_lines)
+
+    async def _analyze_logs_with_llm(self, raw_lines: List[str]) -> Optional[List[Dict]]:
+        """Analyze logs using LLM"""
+        if not self.llm_adapter:
+            return None
+
+        result = await self.llm_adapter.analyze(raw_lines)
+
+        if not result:
+            return None
+
+        # Convert LLM output to threat dicts
         threats = []
-        
+        for threat_info in result:
+            threat = {
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "type": threat_info.get("type", "UNKNOWN"),
+                "source": threat_info.get("source", "unknown"),
+                "confidence": threat_info.get("confidence", 0.5),
+                "severity": threat_info.get("severity", "Medium"),
+                "indicators": threat_info.get("indicators", []),
+                "raw_log": threat_info.get("raw_log", ""),
+                "llm_analysis": True
+            }
+            threats.append(threat)
+
+        return threats
+
+    def _read_new_logs(self) -> List[str]:
+        """Read new log lines from file"""
         try:
             with open(self.log_file, 'r') as f:
-                # Seek to last position
                 f.seek(self.last_position)
                 lines = f.readlines()
                 self.last_position = f.tell()
+            return [line.strip() for line in lines if line.strip()]
         except FileNotFoundError:
             return []
         except Exception as e:
-            print(f"[Blue Team] Error reading logs: {e}")
+            logger.error(f"Error reading logs: {e}")
             return []
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
+
+    def _analyze_logs_rule_based(self, raw_lines: List[str]) -> List[Dict]:
+        """Original signature-based log analysis"""
+        threats = []
+
+        for line in raw_lines:
             # Check each signature category
             for threat_type, patterns in self.signatures.items():
                 for pattern in patterns:
@@ -96,7 +177,8 @@ class RealDefenseEngine:
                             "pattern_matched": pattern,
                             "raw_log": line,
                             "confidence": self._calculate_confidence(threat_type, line),
-                            "severity": self._calculate_severity(threat_type)
+                            "severity": self._calculate_severity(threat_type),
+                            "llm_analysis": False
                         }
                         threats.append(threat)
                         self.detected_threats.append(threat)

@@ -1,7 +1,19 @@
+import asyncio
+import logging
 from typing import Dict, List, Optional, Tuple, Any
 from dataclasses import dataclass
 from environment.state import SystemState, AttackAction, AssetStatus, Vulnerability
 from graph.attack_graph import AttackGraph, AttackPath
+
+logger = logging.getLogger(__name__)
+
+# Optional LLM support
+try:
+    from llm.ollama_client import get_ollama_client
+    from llm.adapters import RedTeamAnalysisAdapter
+    HAS_LLM = True
+except ImportError:
+    HAS_LLM = False
 
 
 @dataclass
@@ -15,13 +27,80 @@ class RedTeamAnalysis:
 
 
 class RedTeamAgent:
-    def __init__(self, name: str = "RedTeam_1"):
+    def __init__(self, name: str = "RedTeam_1", use_llm: bool = True):
         self.name = name
         self.attack_history: List[Dict] = []
         self.success_rate: Dict[str, float] = {}
+        self.use_llm = use_llm and HAS_LLM
+        self.llm_adapter = None
+
+        if self.use_llm:
+            try:
+                client = get_ollama_client()
+                self.llm_adapter = RedTeamAnalysisAdapter(client)
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM adapter: {e}")
+                self.use_llm = False
 
     def analyze_state(self, state: SystemState, attack_graph: AttackGraph) -> RedTeamAnalysis:
-        """Analyze system state and determine optimal attack strategy"""
+        """Analyze system state and determine optimal attack strategy
+
+        This method uses LLM if available, falling back to rule-based analysis.
+        """
+        if self.use_llm and self.llm_adapter:
+            # Try LLM-backed analysis
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                result = loop.run_until_complete(
+                    self._analyze_state_with_llm(state, attack_graph)
+                )
+                loop.close()
+
+                if result:
+                    logger.info("[Red Team] Using LLM-backed analysis")
+                    return result
+            except Exception as e:
+                logger.warning(f"LLM analysis failed, falling back to rule-based: {e}")
+
+        # Fall back to rule-based analysis
+        return self._analyze_state_rule_based(state, attack_graph)
+
+    async def _analyze_state_with_llm(
+        self,
+        state: SystemState,
+        attack_graph: AttackGraph
+    ) -> Optional[RedTeamAnalysis]:
+        """Analyze state using LLM"""
+        if not self.llm_adapter:
+            return None
+
+        result = await self.llm_adapter.analyze(state, attack_graph)
+
+        if not result:
+            return None
+
+        reasoning, target, exploit_chain, expected_impact, stealth_level, confidence = result
+
+        # Validate target exists
+        if not target or target not in state.assets:
+            return None
+
+        return RedTeamAnalysis(
+            reasoning=reasoning,
+            target=target,
+            exploit_chain=exploit_chain,
+            expected_impact=expected_impact,
+            stealth_level=stealth_level,
+            confidence=confidence
+        )
+
+    def _analyze_state_rule_based(
+        self,
+        state: SystemState,
+        attack_graph: AttackGraph
+    ) -> RedTeamAnalysis:
+        """Original rule-based analysis"""
         
         # Get potential entry points
         entry_points = attack_graph.get_optimal_entry_points()
@@ -73,10 +152,9 @@ class RedTeamAgent:
             confidence=confidence
         )
 
-    def _select_target(
-        self, 
-        state: SystemState, 
-        attack_graph: AttackGraph, 
+    def _select_target(self,
+        state: SystemState,
+        attack_graph: AttackGraph,
         entry_points: List[Tuple[str, float]]
     ) -> str:
         """Select the best target for attack"""

@@ -1,7 +1,19 @@
+import asyncio
+import logging
 from typing import Dict, List, Optional, Tuple, Any
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from environment.state import SystemState, DefenseAction, LogEntry, AssetStatus, AttackSeverity
+
+logger = logging.getLogger(__name__)
+
+# Optional LLM support
+try:
+    from llm.ollama_client import get_ollama_client
+    from llm.adapters import BlueTeamAnalysisAdapter
+    HAS_LLM = True
+except ImportError:
+    HAS_LLM = False
 
 
 @dataclass
@@ -22,15 +34,87 @@ class BlueTeamAnalysis:
 
 
 class BlueTeamAgent:
-    def __init__(self, name: str = "BlueTeam_1"):
+    def __init__(self, name: str = "BlueTeam_1", use_llm: bool = True):
         self.name = name
         self.detection_history: List[Dict] = []
         self.false_positive_rate: float = 0.1
         self.detection_latency: List[int] = []  # iterations to detect
+        self.use_llm = use_llm and HAS_LLM
+        self.llm_adapter = None
+
+        if self.use_llm:
+            try:
+                client = get_ollama_client()
+                self.llm_adapter = BlueTeamAnalysisAdapter(client)
+            except Exception as e:
+                logger.warning(f"Failed to initialize LLM adapter: {e}")
+                self.use_llm = False
 
     def analyze_logs(self, state: SystemState) -> List[ThreatDetection]:
-        """Analyze logs for potential threats"""
-        
+        """Analyze logs for potential threats
+
+        This method uses LLM if available, falling back to rule-based analysis.
+        """
+        if self.use_llm and self.llm_adapter:
+            # Try LLM-backed analysis
+            try:
+                loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(loop)
+                result = loop.run_until_complete(
+                    self._analyze_logs_with_llm(state)
+                )
+                loop.close()
+
+                if result:
+                    logger.info("[Blue Team] Using LLM-backed analysis")
+                    return result
+            except Exception as e:
+                logger.warning(f"LLM analysis failed, falling back to rule-based: {e}")
+
+        # Fall back to rule-based analysis
+        return self._analyze_logs_rule_based(state)
+
+    async def _analyze_logs_with_llm(self, state: SystemState) -> Optional[List[ThreatDetection]]:
+        """Analyze logs using LLM"""
+        if not self.llm_adapter:
+            return None
+
+        # Get recent logs as strings
+        recent_logs = state.get_recent_logs(100)
+        log_strings = [f"{log.timestamp} {log.asset_id}: {log.event}" for log in recent_logs]
+
+        result = await self.llm_adapter.analyze(log_strings, state)
+
+        if not result:
+            return None
+
+        threats, overall_confidence = result
+
+        # Convert to ThreatDetection objects
+        threat_objects = []
+        for threat_type, confidence, indicators, severity_str in threats:
+            # Map severity string to enum
+            severity_map = {
+                "Low": AttackSeverity.LOW,
+                "Medium": AttackSeverity.MEDIUM,
+                "High": AttackSeverity.HIGH,
+                "Critical": AttackSeverity.CRITICAL,
+            }
+            severity = severity_map.get(severity_str, AttackSeverity.MEDIUM)
+
+            threat_objects.append(ThreatDetection(
+                threat_type=threat_type,
+                confidence=confidence,
+                affected_assets=list(state.assets.keys()),  # Could be refined
+                indicators=indicators,
+                severity=severity
+            ))
+
+        return threat_objects
+
+    def _analyze_logs_rule_based(self, state: SystemState) -> List[ThreatDetection]:
+        """Original rule-based log analysis"""
+
         threats = []
         recent_logs = state.get_recent_logs(100)
         
